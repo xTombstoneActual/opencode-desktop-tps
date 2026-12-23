@@ -151,12 +151,12 @@ module.exports = plugin.defineWindow((ctx) => {
    * @returns {string}
    */
   function summary(value) {
-    const label = value.streaming ? I18n.T("tps.live") : I18n.T("tps.average");
+    const speed = value.streaming
+      ? `${value.liveTps.toFixed(1)} tok/s ${I18n.T("tps.live")}`
+      : `${(value.finalTps ?? 0).toFixed(1)} tok/s ${I18n.T("tps.averageShort")}`;
     return [
-      `${I18n.T("tps.title")}: ${label}`,
+      `${I18n.T("tps.title")}: ${speed}`,
       I18n.T("tps.peak", { value: `${value.peakTps.toFixed(1)} tok/s` }),
-      I18n.T("tps.output", { value: `${value.tokens} tok` }),
-      I18n.T("tps.steps", { value: value.steps }),
     ].join(" \u00b7 ");
   }
 

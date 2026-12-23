@@ -5,8 +5,8 @@ live tokens-per-second badge in the session header, so you can see how fast a
 model is actually generating.
 
 The pill shows a **live** estimate while the model streams and the **exact**
-provider-reported speed once each step finishes. Hover it for peak speed, output
-tokens and step count.
+provider-reported speed once each step finishes. Hover it for the live or
+average speed and the peak speed.
 
 ```
 ● 42.7 tok/s        while streaming

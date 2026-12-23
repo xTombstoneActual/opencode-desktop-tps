@@ -1,6 +1,6 @@
 {
   "name": "opencode-desktop-tps",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Live tokens-per-second badge for OpenCode Desktop sessions",
   "keywords": [
     "opencode",
