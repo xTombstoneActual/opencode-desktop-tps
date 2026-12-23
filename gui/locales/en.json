@@ -1,0 +1,9 @@
+{
+  "tps.title": "Generation speed",
+  "tps.live": "live",
+  "tps.average": "average",
+  "tps.averageShort": "avg",
+  "tps.peak": "Peak: {{value}}",
+  "tps.output": "Output: {{value}}",
+  "tps.steps": "Steps: {{value}}"
+}

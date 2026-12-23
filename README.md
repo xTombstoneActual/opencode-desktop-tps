@@ -1,8 +1,8 @@
 # opencode-desktop-tps
 
-A small [OpenCode Desktop](https://opencode.ai/docs/) plugin that shows a live
-tokens-per-second badge in the session header, so you can see how fast a model
-is actually generating.
+A small [OpenCode Desktop](https://opencode.ai/docs/) GUI plugin that shows a
+live tokens-per-second badge in the session header, so you can see how fast a
+model is actually generating.
 
 The pill shows a **live** estimate while the model streams and the **exact**
 provider-reported speed once each step finishes. Hover it for peak speed, output
@@ -13,18 +13,20 @@ tokens and step count.
 ● 31.2 tok/s avg    after the step ends
 ```
 
-The dot is green at ≥ 40 tok/s, amber at ≥ 15, red below that, and grey once the
-step has finished. In a narrow window the pill collapses to just the number.
+The dot is green at >= 40 tok/s, amber at >= 15, red below that, and grey once
+the step has finished. In a narrow window the pill collapses to just the number.
 
 ## Requirements
 
-- OpenCode Desktop with the experimental GUI plugin SDK (`@opencode/plugin`
-  `2.3.x`). GUI plugins are experimental and may change between releases.
-- Node.js 20+ only if you want to build it yourself.
+- OpenCode Desktop with GUI plugin support (plugin contract `1.22` or newer).
+  GUI plugins are experimental and may change between releases.
+- No build step and no Node.js install are needed to use the plugin.
+- Node.js 20+ only if you want to run the type checker yourself.
+
+The legacy Electron bundle (`v0.1.0`) is no longer loaded by current OpenCode
+Desktop releases. Use this version on the Rust-based desktop app.
 
 ## Install
-
-The bundle in `dist/` is committed, so no build step is needed.
 
 1. Clone the repository somewhere permanent:
 
@@ -48,10 +50,12 @@ The bundle in `dist/` is committed, so no build step is needed.
    "plugins": ["C:/Users/you/opencode-desktop-tps"]
    ```
 
-3. OpenCode Desktop reads GUI parts only from the global `opencode.json(c)`.
-   Config changes reload the plugin automatically; if the pill does not appear,
-   reopen the window and check **Settings → Extensions → Plugins**, where the
-   plugin is listed with an on/off switch.
+3. The package's `./gui-experimental` export points at `gui/plugin.toml`, so
+   OpenCode Desktop loads the plugin folder directly. The first time it runs
+   (and again after you edit its files) the app asks to enable it, listing
+   where it came from and the capabilities it requests (this plugin requests
+   none). After that, manage it under **Settings > Extensions > Plugins**,
+   where there is an on/off switch and a **Reload** button.
 
 ## How it measures
 
@@ -59,26 +63,38 @@ The bundle in `dist/` is committed, so no build step is needed.
   divided by ~4 bytes per token, summed over the last 3 seconds. If deltas stop
   arriving the estimate decays to zero within the window.
 - **Exact:** on `session.step.ended`, the provider's
-  `tokens.output + tokens.reasoning`, divided by the assistant message's
-  `time.firstToken → time.completed` span. It falls back to a local first-token
-  clock when the message is not synced yet.
+  `tokens.output + tokens.reasoning`, divided by the time from
+  `session.step.first-token` to `session.step.streamed` (when the provider
+  stream ends, before the step's tools run). Both ends are stamped as the
+  events arrive. If the provider count is missing, the live estimate is used.
 
-Events come from the desktop app's own background server (`sidecar`) through
-`ctx.servers.get("sidecar")?.data.on(...)`, so the badge follows server restarts
-and never polls.
+Events come from every connected server through
+`Server.OnEvent(..., { server: "*" })`, so the badge follows server restarts and
+sessions on added servers without polling. The badge is drawn with declarative
+`ui.*` nodes in the `session.header` slot and rebuilt only when its figures or
+the interface language change.
 
 ## Develop
 
 ```bash
 npm install
 npm run typecheck
-npm run build      # writes dist/gui-experimental.cjs
-npm run dev        # rebuild on change; each rebuild hot-reloads the GUI
 ```
 
-The layout follows the OpenCode GUI plugin docs: `src/gui.tsx` is the
-`./gui-experimental` entry and `src/tps-tracker.ts` is the rolling-window
-tracker.
+There is no build step: the app strips types, lowers JSX and loads the `gui/`
+folder directly. Save a file to hot-reload in a development build (or start
+with `--plugin-hot`), or press **Reload** in settings.
+
+The layout follows the OpenCode GUI plugin docs:
+
+- `gui/plugin.toml` - manifest (id, version, contract `1.22`)
+- `gui/init.js` - window half: event subscriptions and the header badge
+- `gui/tps-tracker.js` - rolling-window tracker
+- `gui/locales/en.json` - translated labels
+- `gui/tsconfig.json` - editor and CI types for the plugin folder
+
+`package.json` maps `./gui-experimental` to `gui/plugin.toml` and publishes the
+`gui/` folder.
 
 ## Limitations
 
@@ -87,16 +103,17 @@ tracker.
 - Exact speed counts `output + reasoning`. Providers report those separately, and
   some include reasoning in `output`, so the figure can differ slightly from
   another client's.
-- Only the desktop app's own server is observed. Sessions on remote servers you
-  have added do not show a badge.
+- Per-session statistics live in memory for the window session and reset when
+  the app or plugin restarts.
 - The badge appears once tokens start flowing; a step that is still waiting for
-  its first token shows nothing.
+  its first token shows nothing (or the previous step's average if there was
+  one).
 
 ## How this was built
 
 Built with AI assistance: an AI coding agent wrote most of the code, with a
 human directing the design, testing it against real sessions and reviewing the
-changes before publishing. Treat it accordingly — the measurements are simple
+changes before publishing. Treat it accordingly - the measurements are simple
 and the source is small enough to read end to end in a few minutes.
 
 ## License

@@ -1,0 +1,10 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "opencode-desktop-tps"
+name = "OpenCode Desktop TPS"
+version = "0.2.0"
+contract = "1.22"
+entry = "init.js"
+description = "Live tokens-per-second badge in the session header, settling on the exact provider speed when each step finishes"
+authors = ["xTombstoneActual"]
+homepage = "https://github.com/xTombstoneActual/opencode-desktop-tps"
+license = "MIT"
